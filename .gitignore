@@ -64,3 +64,7 @@ tmp/
 # ===========================================
 # ADD ANY OTHER FOLDERS YOU WANT TO IGNORE
 # ===========================================
+node_modules/
+frontend/node_modules/
+frontend/build/
+

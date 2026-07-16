@@ -31,6 +31,22 @@ export default function MapView({
 }) {
   const tileLayer = isDark ? TILE_LAYERS.dark : TILE_LAYERS.light;
   const [animatedRadii, setAnimatedRadii] = useState({});
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 767px)");
+    const handleMediaQueryChange = (e) => {
+      setIsMobile(e.matches);
+    };
+    setIsMobile(mediaQuery.matches);
+    if (mediaQuery.addEventListener) {
+      mediaQuery.addEventListener("change", handleMediaQueryChange);
+      return () => mediaQuery.removeEventListener("change", handleMediaQueryChange);
+    } else {
+      mediaQuery.addListener(handleMediaQueryChange);
+      return () => mediaQuery.removeListener(handleMediaQueryChange);
+    }
+  }, []);
 
   // Static historical data
   const historicalIncidents = useMemo(() => [
@@ -56,6 +72,17 @@ export default function MapView({
     }
 
     const zones = result.evacuation_zones;
+
+    if (isMobile) {
+      // On mobile, render final radii immediately to save CPU cycles and prevent frame drops
+      const finalRadii = {};
+      zones.forEach((zone) => {
+        finalRadii[zone.label] = zone.radius_km * 1000;
+      });
+      setAnimatedRadii(finalRadii);
+      return;
+    }
+
     const duration = 800;
     const stagger = 200;
     const startTime = Date.now();
@@ -98,7 +125,7 @@ export default function MapView({
         cancelAnimationFrame(animFrameId);
       }
     };
-  }, [result]);
+  }, [result, isMobile]);
 
   // Current plume features for selected time step
   const plumeFeatures = useMemo(() => {

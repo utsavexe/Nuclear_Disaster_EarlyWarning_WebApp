@@ -383,8 +383,8 @@ export default function App() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 16 }}>
               <button
                 type="button"
-                className="btn-primary"
-                style={{ padding: "10px 12px", fontSize: "0.75rem", background: "var(--accent)", color: "#fff" }}
+                className="btn-primary result-action-btn"
+                style={{ background: "var(--accent)", color: "#fff" }}
                 onClick={handleGenerateReport}
                 aria-label="Generate simulation PDF report"
               >
@@ -392,8 +392,8 @@ export default function App() {
               </button>
               <button
                 type="button"
-                className="btn-primary"
-                style={{ padding: "10px 12px", fontSize: "0.75rem", background: "var(--bg-tertiary)", color: "var(--text-primary)" }}
+                className="btn-primary result-action-btn"
+                style={{ background: "var(--bg-tertiary)", color: "var(--text-primary)" }}
                 onClick={handleSaveScenario}
                 aria-label="Save current simulation scenario"
               >

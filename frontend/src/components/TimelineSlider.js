@@ -45,13 +45,6 @@ export default function TimelineSlider({ currentTime, onTimeChange }) {
             type="button"
             className={`timeline-step ${currentTime === t ? "active" : ""}`}
             onClick={() => onTimeChange(t)}
-            style={{
-              background: "none",
-              border: "none",
-              font: "inherit",
-              padding: "2px 6px",
-              cursor: "pointer",
-            }}
           >
             {t === 1 ? "1 hr" : t === 6 ? "6 hr" : "24 hr"}
           </button>

@@ -27,7 +27,11 @@ export default function SimulationForm({ locations, onSubmit, loading }) {
       }
     };
     document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
+    document.addEventListener("touchstart", handler);
+    return () => {
+      document.removeEventListener("mousedown", handler);
+      document.removeEventListener("touchstart", handler);
+    };
   }, []);
 
   // Fetch weather data from Open-Meteo
@@ -214,10 +218,7 @@ export default function SimulationForm({ locations, onSubmit, loading }) {
           <button
             type="button"
             onClick={handleClearLocation}
-            style={{
-              background: "none", border: "none", cursor: "pointer",
-              color: "var(--text-secondary)", fontSize: "1rem", padding: "0 4px"
-            }}
+            className="clear-loc-btn"
             aria-label="Clear location"
           >
             ✕

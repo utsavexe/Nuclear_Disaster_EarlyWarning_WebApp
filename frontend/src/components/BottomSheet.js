@@ -8,7 +8,7 @@
 // ─────────────────────────────────────────────────────────────────
 
 import React, { useRef, useState, useEffect } from "react";
-import { motion, useMotionValue, useTransform, animate } from "framer-motion";
+import { motion, useMotionValue, useTransform, animate, useDragControls } from "framer-motion";
 
 // Snap positions (offset from bottom, 0 = fully open)
 const SNAP_COLLAPSED = 400; // Only header visible
@@ -18,14 +18,21 @@ const SNAP_FULL = 0;        // Everything visible
 export default function BottomSheet({ children, title, subtitle }) {
   const sheetRef = useRef(null);
   const [isMobile, setIsMobile] = useState(false);
+  const dragControls = useDragControls();
 
   useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768);
+    const mediaQuery = window.matchMedia("(max-width: 767px)");
+    const handleMediaQueryChange = (e) => {
+      setIsMobile(e.matches);
     };
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
-    return () => window.removeEventListener("resize", checkMobile);
+    setIsMobile(mediaQuery.matches);
+    if (mediaQuery.addEventListener) {
+      mediaQuery.addEventListener("change", handleMediaQueryChange);
+      return () => mediaQuery.removeEventListener("change", handleMediaQueryChange);
+    } else {
+      mediaQuery.addListener(handleMediaQueryChange);
+      return () => mediaQuery.removeListener(handleMediaQueryChange);
+    }
   }, []);
 
   const y = useMotionValue(SNAP_HALF);
@@ -79,13 +86,20 @@ export default function BottomSheet({ children, title, subtitle }) {
         opacity: isMobile ? opacity : 1,
       }}
       drag={isMobile ? "y" : false}
+      dragControls={dragControls}
+      dragListener={false}
       dragConstraints={isMobile ? { top: SNAP_FULL, bottom: SNAP_COLLAPSED } : undefined}
       dragElastic={0.1}
       onDragEnd={handleDragEnd}
       initial={isMobile ? { y: SNAP_HALF } : { y: 0 }}
     >
       {/* Drag handle */}
-      <div className="sheet-handle">
+      <div
+        className="sheet-handle"
+        onPointerDown={(e) => {
+          if (isMobile) dragControls.start(e);
+        }}
+      >
         <div className="sheet-handle-bar" />
       </div>
 

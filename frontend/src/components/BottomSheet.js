@@ -37,30 +37,16 @@ export default function BottomSheet({ children, title, subtitle, onDragStart, on
     }
   }, []);
 
-  // Stop touch events on the sheet from propagating to Leaflet underneath
-  useEffect(() => {
-    const sheetEl = sheetRef.current;
-    if (!sheetEl) return;
-
-    const handleTouch = (e) => {
-      e.stopPropagation(); // Block bubbling to prevent Leaflet map pan/zoom
-    };
-
-    sheetEl.addEventListener("touchstart", handleTouch, { passive: true });
-    sheetEl.addEventListener("touchmove", handleTouch, { passive: true });
-    sheetEl.addEventListener("touchend", handleTouch, { passive: true });
-
-    return () => {
-      sheetEl.removeEventListener("touchstart", handleTouch);
-      sheetEl.removeEventListener("touchmove", handleTouch);
-      sheetEl.removeEventListener("touchend", handleTouch);
-    };
-  }, []);
-
   // Prevent default page scroll/rubber-banding during drag
   useEffect(() => {
     const handleEl = handleRef.current;
     if (!handleEl) return;
+
+    const handleTouchStart = (e) => {
+      if (e.cancelable) {
+        e.preventDefault(); // Block native scroll initiation at touch start
+      }
+    };
 
     const handleTouchMove = (e) => {
       if (e.cancelable) {
@@ -68,8 +54,10 @@ export default function BottomSheet({ children, title, subtitle, onDragStart, on
       }
     };
 
+    handleEl.addEventListener("touchstart", handleTouchStart, { passive: false });
     handleEl.addEventListener("touchmove", handleTouchMove, { passive: false });
     return () => {
+      handleEl.removeEventListener("touchstart", handleTouchStart);
       handleEl.removeEventListener("touchmove", handleTouchMove);
     };
   }, []);
@@ -137,6 +125,14 @@ export default function BottomSheet({ children, title, subtitle, onDragStart, on
         setIsDragging(false);
         handleDragEnd(event, info);
         if (onDragEnd) onDragEnd();
+      }}
+      onTouchStart={(e) => {
+        // Prevent event from bubbling past #root to Leaflet touch handlers
+        e.stopPropagation();
+      }}
+      onTouchEnd={(e) => {
+        // Prevent event from bubbling past #root to Leaflet touch handlers
+        e.stopPropagation();
       }}
       initial={isMobile ? { y: SNAP_HALF } : { y: 0 }}
     >

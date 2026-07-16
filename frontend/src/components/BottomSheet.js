@@ -15,9 +15,11 @@ const SNAP_COLLAPSED = 400; // Only header visible
 const SNAP_HALF = 200;      // Form visible
 const SNAP_FULL = 0;        // Everything visible
 
-export default function BottomSheet({ children, title, subtitle }) {
+export default function BottomSheet({ children, title, subtitle, onDragStart, onDragEnd }) {
   const sheetRef = useRef(null);
+  const handleRef = useRef(null);
   const [isMobile, setIsMobile] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const dragControls = useDragControls();
 
   useEffect(() => {
@@ -33,6 +35,43 @@ export default function BottomSheet({ children, title, subtitle }) {
       mediaQuery.addListener(handleMediaQueryChange);
       return () => mediaQuery.removeListener(handleMediaQueryChange);
     }
+  }, []);
+
+  // Stop touch events on the sheet from propagating to Leaflet underneath
+  useEffect(() => {
+    const sheetEl = sheetRef.current;
+    if (!sheetEl) return;
+
+    const handleTouch = (e) => {
+      e.stopPropagation(); // Block bubbling to prevent Leaflet map pan/zoom
+    };
+
+    sheetEl.addEventListener("touchstart", handleTouch, { passive: true });
+    sheetEl.addEventListener("touchmove", handleTouch, { passive: true });
+    sheetEl.addEventListener("touchend", handleTouch, { passive: true });
+
+    return () => {
+      sheetEl.removeEventListener("touchstart", handleTouch);
+      sheetEl.removeEventListener("touchmove", handleTouch);
+      sheetEl.removeEventListener("touchend", handleTouch);
+    };
+  }, []);
+
+  // Prevent default page scroll/rubber-banding during drag
+  useEffect(() => {
+    const handleEl = handleRef.current;
+    if (!handleEl) return;
+
+    const handleTouchMove = (e) => {
+      if (e.cancelable) {
+        e.preventDefault(); // Stop mobile browser native bounce/scrolling
+      }
+    };
+
+    handleEl.addEventListener("touchmove", handleTouchMove, { passive: false });
+    return () => {
+      handleEl.removeEventListener("touchmove", handleTouchMove);
+    };
   }, []);
 
   const y = useMotionValue(SNAP_HALF);
@@ -80,7 +119,7 @@ export default function BottomSheet({ children, title, subtitle }) {
   return (
     <motion.div
       ref={sheetRef}
-      className="bottom-sheet"
+      className={`bottom-sheet ${isDragging ? "is-dragging" : ""}`}
       style={{
         y: isMobile ? y : 0,
         opacity: isMobile ? opacity : 1,
@@ -90,11 +129,20 @@ export default function BottomSheet({ children, title, subtitle }) {
       dragListener={false}
       dragConstraints={isMobile ? { top: SNAP_FULL, bottom: SNAP_COLLAPSED } : undefined}
       dragElastic={0.1}
-      onDragEnd={handleDragEnd}
+      onDragStart={() => {
+        setIsDragging(true);
+        if (onDragStart) onDragStart();
+      }}
+      onDragEnd={(event, info) => {
+        setIsDragging(false);
+        handleDragEnd(event, info);
+        if (onDragEnd) onDragEnd();
+      }}
       initial={isMobile ? { y: SNAP_HALF } : { y: 0 }}
     >
       {/* Drag handle */}
       <div
+        ref={handleRef}
         className="sheet-handle"
         onPointerDown={(e) => {
           if (isMobile) dragControls.start(e);

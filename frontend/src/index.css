@@ -196,6 +196,7 @@ h4 { font-size: 0.875rem; font-weight: 600; }
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
+  will-change: transform;
 }
 
 .bottom-sheet::-webkit-scrollbar {
@@ -968,5 +969,12 @@ h4 { font-size: 0.875rem; font-weight: 600; }
   /* Hide the redundant second pulse ring on low-power mobile devices to save drawing cycles */
   .pulse-ring:nth-child(2) {
     display: none !important;
+  }
+
+  /* Disable heavy rendering operations during drag to optimize FPS on mobile */
+  .bottom-sheet.is-dragging {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
   }
 }

@@ -11,7 +11,29 @@ import {
   Circle,
   CircleMarker,
   Tooltip,
+  useMap,
 } from "react-leaflet";
+
+function MapStateControls({ isDraggingSheet }) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (!map) return;
+    if (isDraggingSheet) {
+      map.dragging.disable();
+      map.touchZoom.disable();
+      map.doubleClickZoom.disable();
+      map.scrollWheelZoom.disable();
+    } else {
+      map.dragging.enable();
+      map.touchZoom.enable();
+      map.doubleClickZoom.enable();
+      map.scrollWheelZoom.enable();
+    }
+  }, [map, isDraggingSheet]);
+
+  return null;
+}
 import GroundZeroMarker from "./components/GroundZeroMarker";
 import MapEffects from "./components/MapEffects";
 import {
@@ -28,6 +50,7 @@ export default function MapView({
   compareResult,
   showHistorical,
   isDark,
+  isDraggingSheet,
 }) {
   const tileLayer = isDark ? TILE_LAYERS.dark : TILE_LAYERS.light;
   const [animatedRadii, setAnimatedRadii] = useState({});
@@ -157,6 +180,8 @@ export default function MapView({
         attributionControl={true}
       >
         <TileLayer url={tileLayer.url} attribution={tileLayer.attribution} />
+
+        <MapStateControls isDraggingSheet={isDraggingSheet} />
 
         {/* Camera animation */}
         <MapEffects bounds={result?.bounds} />

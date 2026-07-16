@@ -1,1 +1,0 @@
-Nuclear Disaster Early-Warning Simulation App - Academic prototype. See RUN_INSTRUCTIONS.txt

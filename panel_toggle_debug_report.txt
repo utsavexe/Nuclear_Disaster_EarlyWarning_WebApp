@@ -1,0 +1,407 @@
+================================================================================
+PANEL TOGGLE DEBUG REPORT — NUCLEAR DISASTER EARLY-WARNING WEBAPP
+================================================================================
+
+This report documents the current state of the panel and toggle button code,
+specifically the "Nuclear Simulation" input panel and the "Simulation Results"
+panel, to assist in diagnosing mobile render/functional issues.
+
+--------------------------------------------------------------------------------
+1. FILE STRUCTURE
+--------------------------------------------------------------------------------
+Below are the files involved in the implementation and styling of both panels:
+
+- Main Settings Panel (Bottom Sheet / Sidebar) Component:
+  frontend/src/components/BottomSheet.js
+
+- Simulation Results Stats Card Component:
+  frontend/src/components/StatsCard.js
+
+- Stylesheet (Global Custom Properties, Layout, and Animation CSS):
+  frontend/src/index.css
+
+- Root App Orchestrator Component:
+  frontend/src/App.js
+
+--------------------------------------------------------------------------------
+2. FULL CURRENT CODE
+--------------------------------------------------------------------------------
+
+----------------------------------------
+A. BottomSheet.js
+----------------------------------------
+// BottomSheet.js
+import React, { useState, useEffect } from "react";
+import { Drawer } from "vaul";
+
+export default function BottomSheet({ children, title, subtitle }) {
+  const [isMobile, setIsMobile] = useState(false);
+  const [activeSnapPoint, setActiveSnapPoint] = useState("380px");
+  const [isDesktopCollapsed, setIsDesktopCollapsed] = useState(false);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 767px)");
+    const handleMediaQueryChange = (e) => {
+      setIsMobile(e.matches);
+    };
+    setIsMobile(mediaQuery.matches);
+    if (mediaQuery.addEventListener) {
+      mediaQuery.addEventListener("change", handleMediaQueryChange);
+      return () => mediaQuery.removeEventListener("change", handleMediaQueryChange);
+    } else {
+      mediaQuery.addListener(handleMediaQueryChange);
+      return () => mediaQuery.removeListener(handleMediaQueryChange);
+    }
+  }, []);
+
+  const handleMobileToggle = (e) => {
+    e.stopPropagation();
+    if (activeSnapPoint === "80px") {
+      setActiveSnapPoint("380px");
+    } else {
+      setActiveSnapPoint("80px");
+    }
+  };
+
+  // Desktop collapsed layout
+  if (!isMobile && isDesktopCollapsed) {
+    return (
+      <div
+        className="bottom-sheet-collapsed glass-card-heavy fade-in"
+        onClick={() => setIsDesktopCollapsed(false)}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setIsDesktopCollapsed(false); }}
+        aria-label="Expand Nuclear Simulation settings"
+      >
+        <span style={{ fontSize: "0.8125rem", fontWeight: 600 }}>☢ Settings</span>
+        <span className="collapsed-chevron">▲</span>
+      </div>
+    );
+  }
+
+  if (!isMobile) {
+    // Desktop layout: static sidebar panel with header collapse button
+    return (
+      <div className="bottom-sheet">
+        <div className="sheet-header">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <h2>
+              <span>☢</span> {title || "Nuclear Simulation"}
+            </h2>
+            <button
+              type="button"
+              className="panel-header-toggle-btn"
+              onClick={() => setIsDesktopCollapsed(true)}
+              aria-label="Collapse panel"
+            >
+              ▼
+            </button>
+          </div>
+          {subtitle && (
+            <p className="text-secondary text-sm" style={{ marginTop: 4 }}>
+              {subtitle}
+            </p>
+          )}
+        </div>
+        {children}
+      </div>
+    );
+  }
+
+  // Mobile layout: Vaul Bottom Sheet (modal=false enables Leaflet interaction)
+  const isMobileCollapsed = activeSnapPoint === "80px";
+
+  return (
+    <Drawer.Root
+      activeSnapPoint={activeSnapPoint}
+      setActiveSnapPoint={setActiveSnapPoint}
+      snapPoints={["80px", "380px", 0.9]}
+      modal={false}
+      dismissible={false}
+    >
+      <Drawer.Portal>
+        <Drawer.Content className="bottom-sheet vaul-sheet">
+          {/* Tappable Drag Handle */}
+          <div className="sheet-handle-container" onClick={handleMobileToggle}>
+            <Drawer.Handle className="sheet-handle-bar" />
+          </div>
+
+          {/* Header */}
+          <div className="sheet-header" style={{ padding: "0px 0px 12px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h2>
+                <span>☢</span> {title || "Nuclear Simulation"}
+              </h2>
+              <button
+                type="button"
+                className="panel-header-toggle-btn"
+                onClick={handleMobileToggle}
+                aria-label={isMobileCollapsed ? "Expand panel" : "Collapse panel"}
+              >
+                {isMobileCollapsed ? "▲" : "▼"}
+              </button>
+            </div>
+            {subtitle && (
+              <p className="text-secondary text-sm" style={{ marginTop: 4 }}>
+                {subtitle}
+              </p>
+            )}
+          </div>
+
+          {/* Scrollable Content wrapper with drag prevention */}
+          <div className="vaul-scrollable-content" data-vaul-no-drag>
+            {children}
+          </div>
+        </Drawer.Content>
+      </Drawer.Portal>
+    </Drawer.Root>
+  );
+}
+
+----------------------------------------
+B. StatsCard.js
+----------------------------------------
+// StatsCard.js
+import React, { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+
+const WIND_DIRS = [
+  "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+  "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
+];
+
+function degToCompass(deg) {
+  const idx = Math.round(((deg % 360) + 360) % 360 / 22.5) % 16;
+  return WIND_DIRS[idx];
+}
+
+export default function StatsCard({ result }) {
+  const [isCollapsed, setIsCollapsed] = useState(false);
+
+  // Default state after a simulation completes: results panel visible/expanded
+  useEffect(() => {
+    if (result) {
+      setIsCollapsed(false);
+    }
+  }, [result]);
+
+  if (!result) return null;
+
+  const outerZone = result.evacuation_zones?.[result.evacuation_zones.length - 1];
+  const totalPopulation = result.evacuation_zones?.reduce(
+    (sum, z) => sum + (z.population_estimate || 0), 0
+  ) || 0;
+
+  const toggleCollapse = () => {
+    setIsCollapsed(prev => !prev);
+  };
+
+  return (
+    <AnimatePresence mode="wait">
+      {isCollapsed ? (
+        <motion.div
+          key="collapsed"
+          initial={{ opacity: 0, scale: 0.95, y: -10 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.95, y: -10 }}
+          transition={{ duration: 0.2 }}
+          className="stats-card-collapsed glass-card-heavy fade-in"
+          onClick={toggleCollapse}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') toggleCollapse(); }}
+          aria-label="Expand Simulation Results"
+        >
+          <span style={{ fontSize: "0.8125rem", fontWeight: 600 }}>📊 Results</span>
+          <span className="collapsed-chevron">▲</span>
+        </motion.div>
+      ) : (
+        <motion.div
+          key="expanded"
+          initial={{ opacity: 0, scale: 0.95, y: -10 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.95, y: -10 }}
+          transition={{ duration: 0.2 }}
+          className="stats-card glass-card fade-in"
+          drag="y"
+          dragConstraints={{ top: 0, bottom: 100 }}
+          dragElastic={0.2}
+          onDragEnd={(event, info) => {
+            // Swipe down to collapse
+            if (info.offset.y > 30) {
+              setIsCollapsed(true);
+            }
+          }}
+        >
+          <div className="stats-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+            <div style={{ fontSize: "0.6875rem", fontWeight: 600, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+              Simulation Results
+            </div>
+            <button
+              type="button"
+              className="stats-collapse-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsCollapsed(true);
+              }}
+              aria-label="Collapse simulation results"
+            >
+              ▼
+            </button>
+          </div>
+
+          <div className="stats-rows-container">
+            <div className="stats-row">
+              <span className="stats-label">Location</span>
+              <span className="stats-value" style={{ fontFamily: "var(--font-family)", fontSize: "0.8125rem" }}>
+                {result.source?.name || "—"}
+              </span>
+            </div>
+
+            <div className="stats-row">
+              <span className="stats-label">Yield</span>
+              <span className="stats-value">{result.yield_kt} kt</span>
+            </div>
+
+            <div className="stats-row">
+              <span className="stats-label">Wind</span>
+              <span className="stats-value">
+                {result.wind_speed} m/s {degToCompass(result.wind_direction)}
+              </span>
+            </div>
+
+            <div className="stats-row">
+              <span className="stats-label">Stability</span>
+              <span className="stats-value">Class {result.stability_class}</span>
+            </div>
+
+            {outerZone && (
+              <div className="stats-row">
+                <span className="stats-label">Outer radius</span>
+                <span className="stats-value">{outerZone.radius_km} km</span>
+              </div>
+            )}
+
+            <div className="stats-row" style={{ marginTop: 4, paddingTop: 4, borderTop: "1px solid var(--separator)" }}>
+              <span className="stats-label" style={{ fontWeight: 600 }}>Est. Population</span>
+              <span className="stats-value" style={{ color: "var(--danger)", fontWeight: 700 }}>
+                {totalPopulation.toLocaleString()}
+              </span>
+            </div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+----------------------------------------
+C. App.js (Relevant mount section)
+----------------------------------------
+// App.js lines 318 - 440 showing where StatsCard and BottomSheet are imported & rendered:
+      {/* Stats overlay (top-right) */}
+      {result && <StatsCard result={result} />}
+
+      {/* Legend overlay (bottom-right on desktop) */}
+      {result && <Legend />}
+
+      {/* Floating action buttons */}
+      <ActionButtons
+        showZones={showZones}
+        onToggleZones={() => setShowZones((v) => !v)}
+        onResetView={handleResetView}
+        hasResult={!!result}
+        showHistorical={showHistorical}
+        onToggleHistorical={() => setShowHistorical((v) => !v)}
+      />
+
+      {/* Bottom sheet / sidebar panel */}
+      <BottomSheet
+        title="Nuclear Simulation"
+        subtitle="Gaussian plume dispersion & blast radius modeling"
+        onDragStart={() => setIsDraggingSheet(true)}
+        onDragEnd={() => setIsDraggingSheet(false)}
+      >
+        <SimulationForm
+          locations={locations}
+          onSubmit={handleSubmit}
+          loading={loading}
+        />
+
+        {/* Loading skeleton */}
+        {loading && <LoadingSkeleton />}
+
+        {/* Results section */}
+        {result && !loading && (
+          <div className="fade-in">
+            {/* Timeline */}
+            <TimelineSlider
+              currentTime={currentTime}
+              onTimeChange={setCurrentTime}
+            />
+            {/* ...Evacuation zone tags & population details, actions, comparison dropdown, inline legend... */}
+          </div>
+        )}
+      </BottomSheet>
+
+--------------------------------------------------------------------------------
+3. WHAT WAS SUPPOSEDLY CHANGED
+--------------------------------------------------------------------------------
+- Round 1 (Migration to Vaul):
+  Replaced custom Framer Motion touch-drag coordinates with the `vaul` library
+  under mobile device layouts to handle standard touch dragging and map collision
+  safely. Desktop layout was left as a static sidebar. Local active snap point state
+  was mapped to toggle between a 80px collapsed state and a 380px half-height state
+  on mobile via clicking a button on the drag handle bar.
+
+- Round 2 (Explicit Buttons and Desktop Collapse):
+  Supported collapsing on desktop by adding a local `isDesktopCollapsed` state
+  to BottomSheet, which hides the sidebar and renders a small `☢ Settings ▲` pill
+  in the top-left corner of the map.
+  Added explicit circular iOS-style `panel-header-toggle-btn` buttons next to the
+  header title in both the input panel and results overlay (`StatsCard`), rendering
+  Unicode character arrows `▲` / `▼` for collapse and expansion.
+  Unified the styles for `.stats-collapse-btn` and `.panel-header-toggle-btn` inside
+  `index.css` to share size, transitions, and hover attributes.
+
+--------------------------------------------------------------------------------
+4. KNOWN ISSUES / CONSOLE ERRORS
+--------------------------------------------------------------------------------
+- Playwright Driver Issue:
+  The agent's built-in browser preview tool failed to execute due to a 404 error on
+  Microsoft Playwright binaries CDN. Therefore, the agent was unable to read the local
+  browser console directly.
+  
+- Developer Console Alert:
+  The user reports there is currently a DevTools console error visible on the client,
+  which might be preventing the layout rendering. This error could not be read
+  programmatically due to the 404 driver download issue.
+
+--------------------------------------------------------------------------------
+5. VERIFICATION STATUS
+--------------------------------------------------------------------------------
+- Live Preview Verification:
+  UNOBSERVED. The agent has never visually observed the rendering of the toggle
+  button in a live browser due to the browser sandboxing issue. It was only verified
+  that code compiled successfully and webpack build succeeded cleanly.
+
+- Local Compile-Time Verification:
+  `npm run build` completes successfully with zero warnings or errors.
+
+--------------------------------------------------------------------------------
+6. PACKAGE/DEPENDENCY INFO
+--------------------------------------------------------------------------------
+- Relevant dependencies in `package.json`:
+  "framer-motion": "^12.42.2",
+  "leaflet": "^1.9.4",
+  "react": "^18.2.0",
+  "react-dom": "^18.2.0",
+  "react-leaflet": "^4.2.1",
+  "react-scripts": "5.0.1",
+  "vaul": "^1.1.2"
+
+- Package Installation Status:
+  `npm install vaul` completed successfully, adding 25 packages to node_modules
+  and auditing 1354 packages.
+================================================================================

@@ -34,8 +34,7 @@ export default function App() {
   // Historical Reference States
   const [showHistorical, setShowHistorical] = useState(false);
 
-  // Drag sheet state for mobile map coordination
-  const [isDraggingSheet, setIsDraggingSheet] = useState(false);
+
 
   // Track error display
   useEffect(() => {
@@ -283,7 +282,6 @@ export default function App() {
         compareResult={compareResult}
         showHistorical={showHistorical}
         isDark={isDark}
-        isDraggingSheet={isDraggingSheet}
       />
 
       {/* Screen Reader Alternative for Accessibility */}
@@ -331,12 +329,9 @@ export default function App() {
         onToggleHistorical={() => setShowHistorical((v) => !v)}
       />
 
-      {/* Bottom sheet / sidebar panel */}
       <BottomSheet
         title="Nuclear Simulation"
         subtitle="Gaussian plume dispersion & blast radius modeling"
-        onDragStart={() => setIsDraggingSheet(true)}
-        onDragEnd={() => setIsDraggingSheet(false)}
       >
         <SimulationForm
           locations={locations}

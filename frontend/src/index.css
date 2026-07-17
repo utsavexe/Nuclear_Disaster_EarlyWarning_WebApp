@@ -177,49 +177,33 @@ h4 { font-size: 0.875rem; font-weight: 600; }
   color: var(--text-tertiary) !important;
 }
 
-/* ─── Bottom Sheet (Mobile) ─────────────────────────────────────── */
+/* ─── Settings Panel (BottomSheet) ──────────────────────────────── */
 .bottom-sheet {
   position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
   z-index: var(--z-sheet);
   background: var(--glass-bg-heavy);
   backdrop-filter: blur(var(--glass-blur)) saturate(180%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
   border: 1px solid var(--glass-border);
-  border-bottom: none;
-  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   box-shadow: var(--shadow-xl);
-  padding: 0 20px 20px;
-  max-height: 90vh;
+  padding: 20px 20px 30px;
   overflow-y: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
   will-change: transform;
+  
+  /* Mobile default: bottom sheet style */
+  bottom: 0;
+  left: 0;
+  right: 0;
+  top: auto;
+  width: auto;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  border-bottom: none;
+  max-height: 80vh;
 }
 
 .bottom-sheet::-webkit-scrollbar {
   width: 0;
   display: none;
-}
-
-.sheet-handle {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 10px 0 6px;
-  min-height: 44px;
-  cursor: grab;
-  touch-action: none;
-}
-
-.sheet-handle-bar {
-  width: 36px;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--text-tertiary);
-  opacity: 0.4;
 }
 
 .sheet-header {
@@ -232,23 +216,18 @@ h4 { font-size: 0.875rem; font-weight: 600; }
   gap: 8px;
 }
 
-/* ─── Desktop Sidebar ───────────────────────────────────────────── */
+/* Desktop override: sidebar pinned left */
 @media (min-width: 768px) {
   .bottom-sheet {
-    position: fixed;
     top: 16px;
     left: 16px;
     bottom: 16px;
     right: auto;
     width: 380px;
     border-radius: var(--radius-xl);
-    border: 1px solid var(--glass-border);
-    padding: 0 20px 20px;
+    border-bottom: 1px solid var(--glass-border);
     max-height: none;
-  }
-
-  .sheet-handle {
-    display: none;
+    padding: 20px;
   }
 }
 
@@ -977,5 +956,110 @@ h4 { font-size: 0.875rem; font-weight: 600; }
     -webkit-backdrop-filter: none !important;
     box-shadow: none !important;
     touch-action: none !important;
+  }
+}
+
+
+
+/* ─── Collapsible Stats Card (Simulation Results) ────────────────── */
+.stats-card-collapsed {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: var(--z-overlay);
+  padding: 8px 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-md);
+  background: var(--glass-bg-heavy);
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  border: 1px solid var(--glass-border);
+  transition: transform var(--duration-fast) var(--ease-out), background var(--duration-fast) ease;
+}
+
+.stats-card-collapsed:hover {
+  transform: scale(1.05);
+  background: var(--bg-tertiary);
+}
+
+.stats-card-collapsed:active {
+  transform: scale(0.95);
+}
+
+@media (max-width: 767px) {
+  .stats-card-collapsed {
+    top: 12px;
+    right: 12px;
+    left: auto;
+  }
+}
+
+.stats-collapse-btn,
+.panel-header-toggle-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  transition: background var(--duration-fast) ease, color var(--duration-fast) ease;
+}
+
+.stats-collapse-btn:hover,
+.panel-header-toggle-btn:hover {
+  background: var(--separator);
+  color: var(--text-primary);
+}
+
+.collapsed-chevron {
+  font-size: 0.625rem;
+  color: var(--text-secondary);
+}
+
+/* Collapsed Bottom Sheet (Desktop Input Panel) */
+.bottom-sheet-collapsed {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: var(--z-overlay);
+  padding: 8px 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-md);
+  background: var(--glass-bg-heavy);
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  border: 1px solid var(--glass-border);
+  transition: transform var(--duration-fast) var(--ease-out), background var(--duration-fast) ease;
+}
+
+.bottom-sheet-collapsed:hover {
+  transform: scale(1.05);
+  background: var(--bg-tertiary);
+}
+
+.bottom-sheet-collapsed:active {
+  transform: scale(0.95);
+}
+
+@media (max-width: 767px) {
+  .bottom-sheet-collapsed {
+    top: auto;
+    bottom: 24px;
+    left: 16px;
+    right: auto;
   }
 }
